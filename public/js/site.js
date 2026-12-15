@@ -457,6 +457,52 @@
     });
   })();
 
+  async function loadWeather() {
+    const card = document.querySelector("[data-weather]");
+    const body = card?.querySelector("[data-weather-body]");
+    if (!body) return;
+
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=25.0330&longitude=121.5654"
+      + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m"
+      + "&timezone=Asia%2FTaipei&wind_speed_unit=kmh";
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const c = data.current;
+      const u = data.current_units || {};
+      const fields = ["temperature_2m", "relative_humidity_2m", "apparent_temperature", "wind_speed_10m"];
+      if (!c || fields.some((k) => typeof c[k] !== "number")) throw new Error("Missing weather data");
+
+      const item = (value, unit, en, zh) => `
+        <div class="weather-item">
+          <strong>${Math.round(value)}<small>${unit}</small></strong>
+          <span><span data-en>${en}</span><span data-zh>${zh}</span></span>
+        </div>`;
+
+      body.innerHTML = `
+        <div class="weather-grid">
+          ${item(c.temperature_2m, u.temperature_2m || "°C", "Temperature", "氣溫")}
+          ${item(c.relative_humidity_2m, u.relative_humidity_2m || "%", "Humidity", "相對濕度")}
+          ${item(c.apparent_temperature, u.apparent_temperature || "°C", "Feels like", "體感溫度")}
+          ${item(c.wind_speed_10m, " " + (u.wind_speed_10m || "km/h"), "Wind speed", "風速")}
+        </div>
+        <p class="weather-updated"><span data-en>Updated</span><span data-zh>更新時間</span> ${String(c.time || "").slice(11, 16)}</p>`;
+    } catch (err) {
+      body.innerHTML = `
+        <p class="weather-status weather-error" role="alert">
+          <span data-en>Weather is unavailable right now.</span>
+          <span data-zh>目前無法取得天氣資訊。</span>
+        </p>`;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   const NAV_COLLAPSE = "immba-nav-collapsed";
   function applyNavCollapse(collapsed) {
     document.body.classList.toggle("nav-collapsed", collapsed);
@@ -480,6 +526,7 @@
   document.querySelector("[data-news-search]")?.addEventListener("input", () => renderNewsList(document.querySelector("[data-news-list]")));
   document.querySelector("[data-faculty-search]")?.addEventListener("input", renderFaculty);
   bindContact();
+  loadWeather();
   observeReveal();
   window.refreshImmbaNews = renderDynamic;
 })();
