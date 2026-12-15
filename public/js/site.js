@@ -460,13 +460,16 @@
   async function loadFx() {
     const body = document.querySelector("[data-fx-body]");
     if (!body) return;
+    const refresh = document.querySelector("[data-fx-refresh]");
+    if (refresh?.disabled) return;
     body.innerHTML = `<p class="weather-status"><span data-en>Loading exchange rates…</span><span data-zh>正在載入匯率…</span></p>`;
+    if (refresh) refresh.disabled = true;
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
 
     try {
-      const res = await fetch("https://open.er-api.com/v6/latest/USD", { signal: controller.signal });
+      const res = await fetch("https://open.er-api.com/v6/latest/USD", { signal: controller.signal, cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const twd = data.rates?.TWD;
@@ -480,6 +483,7 @@
         ? ""
         : updated.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Taipei" });
       const row = (code, value) => `<li><span>1 ${code}</span><strong>≈ NT$ ${value.toFixed(2)}</strong></li>`;
+      const checked = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Taipei", hour12: false });
 
       body.innerHTML = `
         <ul class="fx-list">
@@ -487,7 +491,8 @@
           ${row("EUR", twd / eur)}
         </ul>
         <p class="weather-updated">
-          <span data-en>Updated ${date("en-GB")} · Rates by</span><span data-zh>更新於 ${date("zh-Hant")} · 匯率資料：</span>
+          <span data-en>Rates of ${date("en-GB")} · Checked ${checked}</span><span data-zh>匯率日期 ${date("zh-Hant")} · 查詢時間 ${checked}</span><br>
+          <span data-en>Rates by</span><span data-zh>匯率資料：</span>
           <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>
         </p>`;
     } catch (err) {
@@ -495,11 +500,10 @@
         <p class="weather-status weather-error" role="alert">
           <span data-en>Exchange rates are unavailable right now.</span>
           <span data-zh>目前無法取得匯率資訊。</span>
-        </p>
-        <button type="button" class="weather-refresh" data-fx-retry><span data-en>Try again</span><span data-zh>重試</span></button>`;
-      body.querySelector("[data-fx-retry]").addEventListener("click", () => loadFx());
+        </p>`;
     } finally {
       clearTimeout(timer);
+      if (refresh) refresh.disabled = false;
     }
   }
 
@@ -599,6 +603,10 @@
     window.addEventListener("offline", () => showWeatherStatus(document.querySelector("[data-weather-body]"), "offline"));
     window.addEventListener("online", loadWeather);
     document.querySelector("[data-weather-refresh]")?.addEventListener("click", () => loadWeather());
+  }
+  if (document.querySelector("[data-fx]")) {
+    window.addEventListener("online", () => loadFx());
+    document.querySelector("[data-fx-refresh]")?.addEventListener("click", () => loadFx());
   }
   observeReveal();
   window.refreshImmbaNews = renderDynamic;

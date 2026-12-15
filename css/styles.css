@@ -2188,10 +2188,28 @@ a.btn.link-action::after {
   }
 }
 
-.weather-card {
+.hero-widgets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 16px;
   width: 100%;
-  max-width: 520px;
+  max-width: 960px;
   margin-top: 28px;
+}
+
+@media (max-width: 860px) {
+  .hero-widgets {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 520px;
+  }
+}
+
+.weather-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
   background: var(--white);
   border: 1px solid var(--line);
   box-shadow: 0 10px 28px rgba(16, 36, 58, 0.05);
@@ -2303,12 +2321,21 @@ a.btn.link-action::after {
 @keyframes weather-spin {
   to { transform: rotate(360deg); }
 }
-.weather-card.fx-card {
-  margin-top: 12px;
+.weather-title,
+.weather-body {
+  width: 100%;
+}
+
+.weather-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .fx-list {
   list-style: none;
+  width: 100%;
   max-width: 320px;
   margin: 0 auto;
   padding: 0;
