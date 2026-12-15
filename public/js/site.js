@@ -457,6 +457,52 @@
     });
   })();
 
+  async function loadFx() {
+    const body = document.querySelector("[data-fx-body]");
+    if (!body) return;
+    body.innerHTML = `<p class="weather-status"><span data-en>Loading exchange rates…</span><span data-zh>正在載入匯率…</span></p>`;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+
+    try {
+      const res = await fetch("https://open.er-api.com/v6/latest/USD", { signal: controller.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const twd = data.rates?.TWD;
+      const eur = data.rates?.EUR;
+      if (data.result !== "success" || !Number.isFinite(twd) || !Number.isFinite(eur) || eur <= 0) {
+        throw new Error("Invalid exchange rates");
+      }
+
+      const updated = new Date(data.time_last_update_unix * 1000);
+      const date = (locale) => Number.isNaN(updated.getTime())
+        ? ""
+        : updated.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Taipei" });
+      const row = (code, value) => `<li><span>1 ${code}</span><strong>≈ NT$ ${value.toFixed(2)}</strong></li>`;
+
+      body.innerHTML = `
+        <ul class="fx-list">
+          ${row("USD", twd)}
+          ${row("EUR", twd / eur)}
+        </ul>
+        <p class="weather-updated">
+          <span data-en>Updated ${date("en-GB")} · Rates by</span><span data-zh>更新於 ${date("zh-Hant")} · 匯率資料：</span>
+          <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>
+        </p>`;
+    } catch (err) {
+      body.innerHTML = `
+        <p class="weather-status weather-error" role="alert">
+          <span data-en>Exchange rates are unavailable right now.</span>
+          <span data-zh>目前無法取得匯率資訊。</span>
+        </p>
+        <button type="button" class="weather-refresh" data-fx-retry><span data-en>Try again</span><span data-zh>重試</span></button>`;
+      body.querySelector("[data-fx-retry]").addEventListener("click", () => loadFx());
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   const WEATHER_STATUS = {
     loading: ["Loading weather…", "天氣載入中…"],
     error: ["Weather is unavailable right now.", "目前無法取得天氣資訊。"],
@@ -548,6 +594,7 @@
   document.querySelector("[data-faculty-search]")?.addEventListener("input", renderFaculty);
   bindContact();
   loadWeather();
+  loadFx();
   if (document.querySelector("[data-weather]")) {
     window.addEventListener("offline", () => showWeatherStatus(document.querySelector("[data-weather-body]"), "offline"));
     window.addEventListener("online", loadWeather);

@@ -2303,3 +2303,46 @@ a.btn.link-action::after {
 @keyframes weather-spin {
   to { transform: rotate(360deg); }
 }
+.weather-card.fx-card {
+  margin-top: 12px;
+}
+
+.fx-list {
+  list-style: none;
+  max-width: 320px;
+  margin: 0 auto;
+  padding: 0;
+}
+
+.fx-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.fx-list li:last-child {
+  border-bottom: 0;
+}
+
+.fx-list span {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.fx-list strong {
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-card .weather-updated a {
+  color: var(--navy);
+  text-decoration: underline;
+}
