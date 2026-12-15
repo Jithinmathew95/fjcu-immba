@@ -457,12 +457,116 @@
     });
   })();
 
-  async function loadFx() {
-    const body = document.querySelector("[data-fx-body]");
+  const WEATHER_REFRESH_MS = 15 * 60 * 1000;
+  const FX_REFRESH_MS = 60 * 60 * 1000;
+  let weatherTimer;
+  let fxTimer;
+
+  const bi = (en, zh) => `<span data-en>${en}</span><span data-zh>${zh}</span>`;
+  const taipeiTime = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Taipei", hour12: false });
+
+  function widgetStatus(body, isError, en, zh) {
+    body.innerHTML = `<p class="widget-status${isError ? " is-error" : ""}"${isError ? ' role="alert"' : ""}>${bi(en, zh)}</p>`;
+  }
+
+  const WEATHER_CODES = [
+    [[0], "Clear", "晴朗"],
+    [[1, 2], "Partly cloudy", "晴時多雲"],
+    [[3], "Cloudy", "陰天"],
+    [[45, 48], "Fog", "霧"],
+    [[51, 53, 55, 56, 57], "Drizzle", "毛毛雨"],
+    [[61, 63, 65, 66, 67], "Rain", "下雨"],
+    [[71, 73, 75, 77, 85, 86], "Snow", "下雪"],
+    [[80, 81, 82], "Showers", "陣雨"],
+    [[95, 96, 99], "Thunderstorm", "雷雨"],
+  ];
+
+  function weatherCondition(code) {
+    const match = WEATHER_CODES.find(([codes]) => codes.includes(code));
+    return match ? `<span>${bi(match[1], match[2])}</span>` : "";
+  }
+
+  function showWeatherOffline(body) {
+    widgetStatus(body, true, "You are offline. Weather will refresh when you reconnect.", "目前處於離線狀態，恢復連線後將自動更新天氣。");
+  }
+
+  async function loadWeather() {
+    const card = document.querySelector("[data-weather]");
+    const body = card?.querySelector("[data-weather-body]");
     if (!body) return;
-    const refresh = document.querySelector("[data-fx-refresh]");
+    const refresh = card.querySelector("[data-weather-refresh]");
     if (refresh?.disabled) return;
-    body.innerHTML = `<p class="weather-status"><span data-en>Loading exchange rates…</span><span data-zh>正在載入匯率…</span></p>`;
+    clearTimeout(weatherTimer);
+    if (!navigator.onLine) {
+      showWeatherOffline(body);
+      return;
+    }
+    widgetStatus(body, false, "Loading weather…", "天氣載入中…");
+    if (refresh) refresh.disabled = true;
+
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=25.0330&longitude=121.5654"
+      + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code"
+      + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1"
+      + "&timezone=Asia%2FTaipei&wind_speed_unit=kmh";
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+
+    try {
+      const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const c = data.current;
+      const fields = ["temperature_2m", "relative_humidity_2m", "apparent_temperature", "wind_speed_10m"];
+      if (!c || fields.some((k) => typeof c[k] !== "number")) throw new Error("Missing weather data");
+
+      const hi = data.daily?.temperature_2m_max?.[0];
+      const lo = data.daily?.temperature_2m_min?.[0];
+      const range = Number.isFinite(hi) && Number.isFinite(lo)
+        ? `<span>${bi(`H:${Math.round(hi)}° L:${Math.round(lo)}°`, `高 ${Math.round(hi)}° 低 ${Math.round(lo)}°`)}</span>`
+        : "";
+
+      body.innerHTML = `
+        <p class="widget-temp">${Math.round(c.temperature_2m)}°</p>
+        <p class="widget-condition">${weatherCondition(c.weather_code)}${range}</p>
+        <dl class="widget-stats">
+          <div><dt>${bi("Feels like", "體感")}</dt><dd>${Math.round(c.apparent_temperature)}°</dd></div>
+          <div><dt>${bi("Humidity", "濕度")}</dt><dd>${Math.round(c.relative_humidity_2m)}%</dd></div>
+          <div><dt>${bi("Wind", "風速")}</dt><dd>${Math.round(c.wind_speed_10m)} km/h</dd></div>
+        </dl>
+        <p class="widget-meta">
+          ${bi("Updated", "更新時間")} ${taipeiTime()} · ${bi("auto every 15 min", "每 15 分鐘自動更新")}<br>
+          ${bi("Source:", "資料來源：")} <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>
+        </p>`;
+    } catch (err) {
+      if (navigator.onLine) {
+        widgetStatus(body, true, "Weather is unavailable right now.", "目前無法取得天氣資訊。");
+      } else {
+        showWeatherOffline(body);
+      }
+    } finally {
+      clearTimeout(timer);
+      if (refresh) refresh.disabled = false;
+      weatherTimer = setTimeout(loadWeather, WEATHER_REFRESH_MS);
+    }
+  }
+
+  function showFxOffline(body) {
+    widgetStatus(body, true, "You are offline. Rates will refresh when you reconnect.", "目前處於離線狀態，恢復連線後將自動更新匯率。");
+  }
+
+  async function loadFx() {
+    const card = document.querySelector("[data-fx]");
+    const body = card?.querySelector("[data-fx-body]");
+    if (!body) return;
+    const refresh = card.querySelector("[data-fx-refresh]");
+    if (refresh?.disabled) return;
+    clearTimeout(fxTimer);
+    if (!navigator.onLine) {
+      showFxOffline(body);
+      return;
+    }
+    widgetStatus(body, false, "Loading exchange rates…", "正在載入匯率…");
     if (refresh) refresh.disabled = true;
 
     const controller = new AbortController();
@@ -482,95 +586,28 @@
       const date = (locale) => Number.isNaN(updated.getTime())
         ? ""
         : updated.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Taipei" });
-      const row = (code, value) => `<li><span>1 ${code}</span><strong>≈ NT$ ${value.toFixed(2)}</strong></li>`;
-      const checked = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Taipei", hour12: false });
+      const row = (code, value) => `<li><span>1 ${code}</span><strong><small>NT$</small>${value.toFixed(2)}</strong></li>`;
 
       body.innerHTML = `
-        <ul class="fx-list">
+        <ul class="widget-rates">
           ${row("USD", twd)}
           ${row("EUR", twd / eur)}
         </ul>
-        <p class="weather-updated">
-          <span data-en>Rates of ${date("en-GB")} · Checked ${checked}</span><span data-zh>匯率日期 ${date("zh-Hant")} · 查詢時間 ${checked}</span><br>
-          <span data-en>Rates by</span><span data-zh>匯率資料：</span>
-          <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>
+        <p class="widget-meta">
+          ${bi(`Rates of ${date("en-GB")}`, `匯率日期 ${date("zh-Hant")}`)}<br>
+          ${bi("Checked", "查詢時間")} ${taipeiTime()} · ${bi("auto every hour", "每小時自動更新")}<br>
+          ${bi("Source:", "資料來源：")} <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>
         </p>`;
     } catch (err) {
-      body.innerHTML = `
-        <p class="weather-status weather-error" role="alert">
-          <span data-en>Exchange rates are unavailable right now.</span>
-          <span data-zh>目前無法取得匯率資訊。</span>
-        </p>`;
+      if (navigator.onLine) {
+        widgetStatus(body, true, "Exchange rates are unavailable right now.", "目前無法取得匯率資訊。");
+      } else {
+        showFxOffline(body);
+      }
     } finally {
       clearTimeout(timer);
       if (refresh) refresh.disabled = false;
-    }
-  }
-
-  const WEATHER_STATUS = {
-    loading: ["Loading weather…", "天氣載入中…"],
-    error: ["Weather is unavailable right now.", "目前無法取得天氣資訊。"],
-    offline: ["You are offline. Weather will refresh when you reconnect.", "目前處於離線狀態，恢復連線後將自動更新天氣。"],
-  };
-
-  function showWeatherStatus(body, key) {
-    const [en, zh] = WEATHER_STATUS[key];
-    const isError = key !== "loading";
-    body.innerHTML = `
-      <p class="weather-status${isError ? " weather-error" : ""}"${isError ? ' role="alert"' : ""}>
-        <span data-en>${en}</span>
-        <span data-zh>${zh}</span>
-      </p>`;
-  }
-
-  async function loadWeather() {
-    const card = document.querySelector("[data-weather]");
-    const body = card?.querySelector("[data-weather-body]");
-    if (!body) return;
-    const refresh = card.querySelector("[data-weather-refresh]");
-    if (refresh?.disabled) return;
-    if (!navigator.onLine) {
-      showWeatherStatus(body, "offline");
-      return;
-    }
-    showWeatherStatus(body, "loading");
-    if (refresh) refresh.disabled = true;
-
-    const url = "https://api.open-meteo.com/v1/forecast?latitude=25.0330&longitude=121.5654"
-      + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m"
-      + "&timezone=Asia%2FTaipei&wind_speed_unit=kmh";
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
-
-    try {
-      const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const c = data.current;
-      const u = data.current_units || {};
-      const fields = ["temperature_2m", "relative_humidity_2m", "apparent_temperature", "wind_speed_10m"];
-      if (!c || fields.some((k) => typeof c[k] !== "number")) throw new Error("Missing weather data");
-
-      const item = (value, unit, en, zh) => `
-        <div class="weather-item">
-          <strong>${Math.round(value)}<small>${unit}</small></strong>
-          <span><span data-en>${en}</span><span data-zh>${zh}</span></span>
-        </div>`;
-
-      body.innerHTML = `
-        <div class="weather-grid">
-          ${item(c.temperature_2m, u.temperature_2m || "°C", "Temperature", "氣溫")}
-          ${item(c.relative_humidity_2m, u.relative_humidity_2m || "%", "Humidity", "相對濕度")}
-          ${item(c.apparent_temperature, u.apparent_temperature || "°C", "Feels like", "體感溫度")}
-          ${item(c.wind_speed_10m, " " + (u.wind_speed_10m || "km/h"), "Wind speed", "風速")}
-        </div>
-        <p class="weather-updated"><span data-en>Updated</span><span data-zh>更新時間</span> ${new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Taipei", hour12: false })}</p>`;
-    } catch (err) {
-      showWeatherStatus(body, navigator.onLine ? "error" : "offline");
-    } finally {
-      clearTimeout(timer);
-      if (refresh) refresh.disabled = false;
+      fxTimer = setTimeout(loadFx, FX_REFRESH_MS);
     }
   }
 
@@ -600,11 +637,18 @@
   loadWeather();
   loadFx();
   if (document.querySelector("[data-weather]")) {
-    window.addEventListener("offline", () => showWeatherStatus(document.querySelector("[data-weather-body]"), "offline"));
-    window.addEventListener("online", loadWeather);
+    window.addEventListener("offline", () => {
+      clearTimeout(weatherTimer);
+      showWeatherOffline(document.querySelector("[data-weather-body]"));
+    });
+    window.addEventListener("online", () => loadWeather());
     document.querySelector("[data-weather-refresh]")?.addEventListener("click", () => loadWeather());
   }
   if (document.querySelector("[data-fx]")) {
+    window.addEventListener("offline", () => {
+      clearTimeout(fxTimer);
+      showFxOffline(document.querySelector("[data-fx-body]"));
+    });
     window.addEventListener("online", () => loadFx());
     document.querySelector("[data-fx-refresh]")?.addEventListener("click", () => loadFx());
   }

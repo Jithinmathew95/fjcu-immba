@@ -24,25 +24,32 @@
           <a class="btn btn-ghost" href="marketplace.html"><span data-en>Books &amp; materials marketplace</span><span data-zh>書籍與教材市集</span></a>
         </div>
         <div class="hero-widgets">
-          <div class="weather-card" data-weather aria-live="polite">
-            <p class="weather-title"><span data-en>Taipei weather now</span><span data-zh>臺北即時天氣</span></p>
-            <div class="weather-body" data-weather-body>
-              <p class="weather-status"><span data-en>Loading weather…</span><span data-zh>天氣載入中…</span></p>
+          <div class="widget widget-weather" data-weather aria-live="polite">
+            <div class="widget-head">
+              <p class="widget-title">
+                <span data-en>Taipei</span><span data-zh>臺北</span>
+                <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M21 3 3 10.53l7.6 2.87L13.47 21z"/></svg>
+              </p>
+              <button type="button" class="widget-refresh" data-weather-refresh>
+                <span aria-hidden="true">↻</span>
+                <span class="widget-sr"><span data-en>Refresh weather</span><span data-zh>重新整理天氣</span></span>
+              </button>
             </div>
-            <button type="button" class="weather-refresh" data-weather-refresh>
-              <span class="weather-refresh-icon" aria-hidden="true">↻</span>
-              <span data-en>Refresh</span><span data-zh>重新整理</span>
-            </button>
+            <div class="widget-body" data-weather-body>
+              <p class="widget-status"><span data-en>Loading weather…</span><span data-zh>天氣載入中…</span></p>
+            </div>
           </div>
-          <div class="weather-card fx-card" data-fx aria-live="polite">
-            <p class="weather-title"><span data-en>Approx. exchange rates</span><span data-zh>參考匯率</span></p>
-            <div class="weather-body fx-body" data-fx-body>
-              <p class="weather-status"><span data-en>Loading exchange rates…</span><span data-zh>正在載入匯率…</span></p>
+          <div class="widget widget-fx" data-fx aria-live="polite">
+            <div class="widget-head">
+              <p class="widget-title"><span data-en>TWD exchange rates</span><span data-zh>新臺幣參考匯率</span></p>
+              <button type="button" class="widget-refresh" data-fx-refresh>
+                <span aria-hidden="true">↻</span>
+                <span class="widget-sr"><span data-en>Refresh exchange rates</span><span data-zh>重新整理匯率</span></span>
+              </button>
             </div>
-            <button type="button" class="weather-refresh" data-fx-refresh>
-              <span class="weather-refresh-icon" aria-hidden="true">↻</span>
-              <span data-en>Refresh</span><span data-zh>重新整理</span>
-            </button>
+            <div class="widget-body" data-fx-body>
+              <p class="widget-status"><span data-en>Loading exchange rates…</span><span data-zh>正在載入匯率…</span></p>
+            </div>
           </div>
         </div>
       </div>
@@ -288,7 +295,7 @@
   </main>
   <script src="/js/data.js?v=20261028c"></script>
   <script src="/js/news-store.js?v=20261028c"></script>
-  <script src="/js/site.js?v=20261215f"></script>
+  <script src="/js/site.js?v=20261215g"></script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
