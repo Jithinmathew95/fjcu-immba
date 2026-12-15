@@ -2261,3 +2261,45 @@ a.btn.link-action::after {
     row-gap: 16px;
   }
 }
+
+.weather-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 6px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.weather-refresh:hover,
+.weather-refresh:focus-visible {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.weather-refresh:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.weather-refresh:disabled .weather-refresh-icon {
+  animation: weather-spin 0.9s linear infinite;
+}
+
+.weather-refresh-icon {
+  display: inline-block;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+@keyframes weather-spin {
+  to { transform: rotate(360deg); }
+}

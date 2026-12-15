@@ -477,11 +477,14 @@
     const card = document.querySelector("[data-weather]");
     const body = card?.querySelector("[data-weather-body]");
     if (!body) return;
+    const refresh = card.querySelector("[data-weather-refresh]");
+    if (refresh?.disabled) return;
     if (!navigator.onLine) {
       showWeatherStatus(body, "offline");
       return;
     }
     showWeatherStatus(body, "loading");
+    if (refresh) refresh.disabled = true;
 
     const url = "https://api.open-meteo.com/v1/forecast?latitude=25.0330&longitude=121.5654"
       + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m"
@@ -491,7 +494,7 @@
     const timer = setTimeout(() => controller.abort(), 10000);
 
     try {
-      const res = await fetch(url, { signal: controller.signal });
+      const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const c = data.current;
@@ -517,6 +520,7 @@
       showWeatherStatus(body, navigator.onLine ? "error" : "offline");
     } finally {
       clearTimeout(timer);
+      if (refresh) refresh.disabled = false;
     }
   }
 
@@ -547,6 +551,7 @@
   if (document.querySelector("[data-weather]")) {
     window.addEventListener("offline", () => showWeatherStatus(document.querySelector("[data-weather-body]"), "offline"));
     window.addEventListener("online", loadWeather);
+    document.querySelector("[data-weather-refresh]")?.addEventListener("click", () => loadWeather());
   }
   observeReveal();
   window.refreshImmbaNews = renderDynamic;
