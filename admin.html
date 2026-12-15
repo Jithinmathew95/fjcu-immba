@@ -36,6 +36,62 @@
         <p class="status hidden" data-admin-status hidden></p>
       </div>
     </header>
+    <section class="section dash hidden" data-dashboard hidden aria-labelledby="dash-title">
+      <div class="wrap">
+        <div class="dash-head">
+          <div>
+            <p class="kicker" style="color:var(--gold)"><span data-en>Super admin · Read-only</span><span data-zh>超級管理員・唯讀</span></p>
+            <h2 id="dash-title"><span data-en>Management dashboard</span><span data-zh>管理儀表板</span></h2>
+            <p class="dash-sub">
+              <span data-en>Live data from Supabase. Updated</span><span data-zh>來自 Supabase 的即時資料。更新時間</span>
+              <span data-dash-updated>—</span>
+            </p>
+          </div>
+          <label class="dash-filter">
+            <span><span data-en>Selected month</span><span data-zh>選擇月份</span></span>
+            <select data-dash-month></select>
+          </label>
+        </div>
+        <p class="status hidden" data-dash-status hidden></p>
+        <div class="dash-grid">
+          <article class="dash-panel">
+            <p class="dash-kpi-label"><span data-en>Registered users</span><span data-zh>註冊使用者</span></p>
+            <strong class="dash-kpi-value" data-dash-users>—</strong>
+            <p class="dash-kpi-note" data-dash-users-note></p>
+            <h3><span data-en>Line chart · growth over the last 6 months</span><span data-zh>折線圖・近 6 個月成長</span></h3>
+            <div data-dash-users-chart></div>
+            <p class="dash-why"><span data-en>Why a line chart: registered users build up over time, so a line shows the growth trend.</span><span data-zh>為何用折線圖：註冊人數隨時間累積，折線最能呈現成長趨勢。</span></p>
+          </article>
+          <article class="dash-panel">
+            <p class="dash-kpi-label"><span data-en>Completed orders</span><span data-zh>已完成訂單</span></p>
+            <strong class="dash-kpi-value" data-dash-orders>—</strong>
+            <p class="dash-kpi-note" data-dash-orders-note></p>
+            <h3><span data-en>Pie chart · order status this month</span><span data-zh>圓餅圖・本月訂單狀態</span></h3>
+            <div data-dash-orders-chart></div>
+            <p class="dash-why"><span data-en>Why a pie chart: completed orders are one part of all orders, so a pie shows that share of the whole.</span><span data-zh>為何用圓餅圖：已完成訂單是全部訂單的一部分，圓餅圖能呈現其占比。</span></p>
+          </article>
+          <article class="dash-panel">
+            <p class="dash-kpi-label"><span data-en>Monthly transaction value</span><span data-zh>每月交易金額</span></p>
+            <strong class="dash-kpi-value" data-dash-value>—</strong>
+            <p class="dash-kpi-note" data-dash-value-note></p>
+            <h3><span data-en>Bar chart · compare months (NT$)</span><span data-zh>長條圖・各月比較（新臺幣）</span></h3>
+            <div data-dash-value-chart></div>
+            <p class="dash-why"><span data-en>Why a bar chart: it compares each month's value side by side; the selected month is gold.</span><span data-zh>為何用長條圖：並列比較各月金額，所選月份以金色標示。</span></p>
+          </article>
+        </div>
+        <details class="dash-defs">
+          <summary><span data-en>How these KPIs are calculated</span><span data-zh>KPI 計算方式</span></summary>
+          <table>
+            <thead><tr><th><span data-en>KPI</span><span data-zh>指標</span></th><th><span data-en>Rule (date field · status filter · unit)</span><span data-zh>規則（日期欄位・狀態篩選・單位）</span></th></tr></thead>
+            <tbody>
+              <tr><td><span data-en>Registered users</span><span data-zh>註冊使用者</span></td><td><span data-en>Count of accounts (profiles) created on or before the last day of the selected month, using profiles.created_at. Unit: people.</span><span data-zh>所選月份最後一天（含）前建立的帳號數，依 profiles.created_at。單位：人。</span></td></tr>
+              <tr><td><span data-en>Completed orders</span><span data-zh>已完成訂單</span></td><td><span data-en>Count of orders whose status is completed (every item completed), dated by the last item's completed_at, inside the selected month. Unit: orders.</span><span data-zh>狀態為已完成（所有品項皆完成）的訂單數，依最後一個品項的 completed_at 落在所選月份。單位：筆。</span></td></tr>
+              <tr><td><span data-en>Monthly transaction value</span><span data-zh>每月交易金額</span></td><td><span data-en>Sum of order totals for those completed orders in the selected month. Unit: NT$. Shows NT$0 when there are none. This is transaction value, not platform revenue.</span><span data-zh>所選月份已完成訂單的訂單金額總和。單位：新臺幣；無訂單時顯示 NT$0。此為交易金額，不等於平台營收。</span></td></tr>
+            </tbody>
+          </table>
+        </details>
+      </div>
+    </section>
     <section class="section hidden" data-staff-links hidden>
       <div class="wrap grid-4 admin-crud">
         <a class="card" href="admin-faculty.html">
@@ -81,5 +137,6 @@
   <script src="/js/data.js?v=20261116a"></script>
   <script src="/js/site.js?v=20261119e"></script>
   <script type="module" src="/src/admin-home.js"></script>
+  <script type="module" src="/src/admin-dashboard.js"></script>
 </body>
 </html>
