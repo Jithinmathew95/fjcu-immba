@@ -457,10 +457,31 @@
     });
   })();
 
+  const WEATHER_STATUS = {
+    loading: ["Loading weather…", "天氣載入中…"],
+    error: ["Weather is unavailable right now.", "目前無法取得天氣資訊。"],
+    offline: ["You are offline. Weather will refresh when you reconnect.", "目前處於離線狀態，恢復連線後將自動更新天氣。"],
+  };
+
+  function showWeatherStatus(body, key) {
+    const [en, zh] = WEATHER_STATUS[key];
+    const isError = key !== "loading";
+    body.innerHTML = `
+      <p class="weather-status${isError ? " weather-error" : ""}"${isError ? ' role="alert"' : ""}>
+        <span data-en>${en}</span>
+        <span data-zh>${zh}</span>
+      </p>`;
+  }
+
   async function loadWeather() {
     const card = document.querySelector("[data-weather]");
     const body = card?.querySelector("[data-weather-body]");
     if (!body) return;
+    if (!navigator.onLine) {
+      showWeatherStatus(body, "offline");
+      return;
+    }
+    showWeatherStatus(body, "loading");
 
     const url = "https://api.open-meteo.com/v1/forecast?latitude=25.0330&longitude=121.5654"
       + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m"
@@ -493,11 +514,7 @@
         </div>
         <p class="weather-updated"><span data-en>Updated</span><span data-zh>更新時間</span> ${String(c.time || "").slice(11, 16)}</p>`;
     } catch (err) {
-      body.innerHTML = `
-        <p class="weather-status weather-error" role="alert">
-          <span data-en>Weather is unavailable right now.</span>
-          <span data-zh>目前無法取得天氣資訊。</span>
-        </p>`;
+      showWeatherStatus(body, navigator.onLine ? "error" : "offline");
     } finally {
       clearTimeout(timer);
     }
@@ -527,6 +544,10 @@
   document.querySelector("[data-faculty-search]")?.addEventListener("input", renderFaculty);
   bindContact();
   loadWeather();
+  if (document.querySelector("[data-weather]")) {
+    window.addEventListener("offline", () => showWeatherStatus(document.querySelector("[data-weather-body]"), "offline"));
+    window.addEventListener("online", loadWeather);
+  }
   observeReveal();
   window.refreshImmbaNews = renderDynamic;
 })();
