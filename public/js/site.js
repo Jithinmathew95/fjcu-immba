@@ -515,7 +515,7 @@
           ${item(c.apparent_temperature, u.apparent_temperature || "°C", "Feels like", "體感溫度")}
           ${item(c.wind_speed_10m, " " + (u.wind_speed_10m || "km/h"), "Wind speed", "風速")}
         </div>
-        <p class="weather-updated"><span data-en>Updated</span><span data-zh>更新時間</span> ${String(c.time || "").slice(11, 16)}</p>`;
+        <p class="weather-updated"><span data-en>Updated</span><span data-zh>更新時間</span> ${new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Taipei", hour12: false })}</p>`;
     } catch (err) {
       showWeatherStatus(body, navigator.onLine ? "error" : "offline");
     } finally {
